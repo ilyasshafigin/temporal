@@ -1163,13 +1163,11 @@ outlines:
       expand: buffer
       joints: 1
 
-  _case_outer_42_1:
-    - name: _board_42
-      expand: wall_thickness + buffer
-      joints: 1
+  # Offset the rounded cavity so wall corners stay concentric and equally thick.
   _case_outer_42:
-    - name: _case_outer_42_1
-      fillet: pcb_fillet
+    - name: _case_inner_42
+      expand: wall_thickness
+      joints: 1
 
   _top_plate_42:
     - name: _keys_area_42
@@ -1196,13 +1194,10 @@ outlines:
       expand: buffer
       joints: 1
 
-  _case_outer_38_1:
-    - name: _board_38
-      expand: wall_thickness + buffer
-      joints: 1
   _case_outer_38:
-    - name: _case_outer_38_1
-      fillet: pcb_fillet
+    - name: _case_inner_38
+      expand: wall_thickness
+      joints: 1
 
   _top_plate_38:
     - name: _keys_area_38
