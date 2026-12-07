@@ -41,6 +41,25 @@ Temporal runs [ZMK](https://zmk.dev/). The shield definition and default keymap 
 
 [docs/build-guide.md](docs/build-guide.md) covers assembly and ordering. [docs/bom.md](docs/bom.md) lists every component a full build needs.
 
+## Printed Case Updates
+
+The 38- and 42-key cases, with and without kickstands, now use concentric inner
+and outer corner radii for a uniform wall thickness. The inner outline is unchanged.
+
+- **Top plates:** The printed plates are 2.2 mm thick and sit directly on the
+  PCB without raising the top surface. The case posts are 1.6 mm tall, with
+  3.5 mm-deep blind holes for the M2 heat-set inserts.
+- **Switch openings:** Each opening has two underside reliefs for Choc v2
+  clips. Each relief is 7 mm long and tapers at 45° over 0.8 mm. Use the
+  separate left and mirrored right STLs so the reliefs face the PCB on both hands.
+- **MCU covers:** All three covers are 2.2 mm thick and share the same mounting
+  holes. Choose the [standard window](cases/mcu_cover.stl), the
+  [blank cover](cases/mcu_cover_blank.stl), or the
+  [larger 14.1 × 36.7 mm window](cases/mcu_cover_large.stl).
+
+See [the print guide](cases/README.md) for file selection. These changes apply to
+the printed parts only; the PCB and FR-4 parts are unchanged.
+
 ## Keycaps
 
 Any Choc-compatible keycap fits. [KLP Lame Keycaps](https://github.com/braindefender/KLP-Lame-Keycaps) are 3D-printable and sculpted; [docs/bom.md](docs/bom.md#switches--keycaps) lists the print quantities for a full build.

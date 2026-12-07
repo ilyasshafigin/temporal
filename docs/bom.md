@@ -81,8 +81,10 @@ Use [`gerbers/temporal.zip`](/gerbers/temporal.zip) for PCB fabrication with ser
 ```
 cases/
 ├── mcu_cover.stl
+├── mcu_cover_blank.stl
+├── mcu_cover_large.stl
 ├── 38/
-│   ├── top_plate.stl
+│   ├── top_plate_left.stl  top_plate_right.stl
 │   ├── left.stl            right.stl
 │   └── kickstand_left.stl  kickstand_right.stl
 └── 42/                     (same layout)
@@ -97,7 +99,8 @@ soldered straight to the board. It carries the clearances for all of them, and a
   also takes the 41 and 40-key encoder configurations, and a 38 case the 37 and 36.
 - **`kickstand`**: optional, adds a wedge for tenting.
 - **`top_plate`**: one per hand, printed twice from the same file and flipped.
-- **`mcu_cover`**: shared by both hands and both key counts, printed twice.
+- **`mcu_cover`**: choose the standard, blank, or large-screen-opening cover;
+  each is shared by both hands and both key counts, printed twice.
 
 Top plates are also available as `top_plate_<38|42>_stealth` gerbers: the same plate
 without the white silkscreen branding, leaving the lettering as an outline in the

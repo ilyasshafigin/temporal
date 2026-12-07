@@ -38,6 +38,8 @@ units:
   # Key plug holes
   plug_w: 13.9
   plug_h: 13.9
+  plate_relief_length: 7
+  plate_relief_depth: 0.8 # 45-degree taper, so the rise equals the depth
 
   # Finger splay
   finger_splay_1: 5
@@ -91,6 +93,9 @@ units:
   display_origin_y: display_y + 0.75 # nice!view draws its screen 0.75mm off its origin
   display_w: 11.3
   display_h: 25.8
+  display_large_side: 1.4 # Added on each side of the screen aperture
+  display_large_far: 5.9 # Away from the cover standoffs (+Y)
+  display_large_near: 5 # Toward the cover standoffs (-Y)
 
   # Component positions
   power_x: mcu_x - 0.07
@@ -114,7 +119,8 @@ units:
 
   # Choc
   choc_under_to_pcb: 2.2
-  choc_top_plate: 1.3
+  choc_top_plate: 1.3 # Retained for the MCU catch geometry
+  printed_plate_thickness: choc_under_to_pcb
   choc_post_d: 2.65
   choc_center_post_w: 3.4
   choc_side_post_w: 1.9
@@ -180,7 +186,7 @@ units:
   m2_size: 2
   m2_insert_inner_diameter: 2.7
   m2_insert_outer_diameter: pcb_hole_diameter - buffer
-  m2_insert_post_height: pcb_thickness + choc_under_to_pcb - choc_top_plate
+  m2_insert_post_height: pcb_thickness
   m2_insert_height: 3 # Heat-set insert, 3mm OD x 3mm; see docs/bom.md
   # Half a millimetre past the insert so the plastic it displaces has somewhere to go
   # and it seats flush. The bore reaches into the floor, which is why it is measured
@@ -300,6 +306,13 @@ outlines:
         ref: finger_inner_home
         shift: [display_x, display_y]
       size: [display_w, display_h]
+
+  _display_large:
+    - what: rectangle
+      where:
+        ref: finger_inner_home
+        shift: [display_x, display_y + (display_large_far - display_large_near) / 2]
+      size: [display_w + 2 * display_large_side, display_h + display_large_far + display_large_near]
 
   _mcu_cover_holes:
     - what: circle
@@ -1246,7 +1259,7 @@ outlines:
     # Key plugs:
     # - -_key_plugs_42
 
-  _mcu_cover:
+  _mcu_cover_base:
     - +_mcu_area
     - -_keys_area_42
     - what: rectangle
@@ -1255,7 +1268,21 @@ outlines:
       size: [2px, py]
       adjust.shift: [px, 0 + nudge]
       fillet: pcb_fillet
+
+  _mcu_cover:
+    - +_mcu_cover_base
     - name: _display
+      operation: subtract
+      fillet: cutout_fillet
+    - -_mcu_cover_holes
+
+  _mcu_cover_blank:
+    - +_mcu_cover_base
+    - -_mcu_cover_holes
+
+  _mcu_cover_large:
+    - +_mcu_cover_base
+    - name: _display_large
       operation: subtract
       fillet: cutout_fillet
     - -_mcu_cover_holes
@@ -1302,7 +1329,17 @@ cases:
   mcu_cover:
     - what: outline
       name: _mcu_cover
-      extrude: choc_top_plate
+      extrude: printed_plate_thickness
+
+  mcu_cover_blank:
+    - what: outline
+      name: _mcu_cover_blank
+      extrude: printed_plate_thickness
+
+  mcu_cover_large:
+    - what: outline
+      name: _mcu_cover_large
+      extrude: printed_plate_thickness
 
   # Case bottom cutouts - Full depth
   # Case bottom cutouts. Every pocket is blind: the floor is socket_depth + floor_skin
@@ -1562,7 +1599,7 @@ cases:
   top_plate_42:
     - what: outline
       name: _top_plate_42
-      extrude: choc_top_plate
+      extrude: printed_plate_thickness
 
   # 38-key cases
   _temporal_38_1:
@@ -1602,7 +1639,7 @@ cases:
   top_plate_38:
     - what: outline
       name: _top_plate_38
-      extrude: choc_top_plate
+      extrude: printed_plate_thickness
 
 pcbs:
   temporal:

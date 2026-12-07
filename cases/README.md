@@ -7,8 +7,10 @@ these files. This README is the one thing in the folder `make clean` keeps.
 ```
 cases/
 ├── mcu_cover.stl
+├── mcu_cover_blank.stl
+├── mcu_cover_large.stl
 ├── 38/
-│   ├── top_plate.stl
+│   ├── top_plate_left.stl  top_plate_right.stl
 │   ├── left.stl            right.stl
 │   └── kickstand_left.stl  kickstand_right.stl
 └── 42/                     (same layout)
@@ -19,8 +21,8 @@ cases/
 | part | quantity | notes |
 |---|---|---|
 | `NN/left.stl` and `NN/right.stl` | 1 each | the case halves, or the `kickstand_` pair instead |
-| `NN/top_plate.stl` | 2 | one file, printed twice and flipped for the second hand |
-| `mcu_cover.stl` | 2 | shared by both key counts |
+| `NN/top_plate_left.stl` and `NN/top_plate_right.stl` | 1 each | print bottom-down; the switch reliefs face the PCB |
+| `mcu_cover.stl`, `mcu_cover_blank.stl` or `mcu_cover_large.stl` | 2 | choose the standard screen opening, no opening or the larger opening; shared by both hands and key counts |
 
 `NN` is your key count: `42` if you keep the full pinky column, `38` if you snap it off.
 A `42` case also fits the 41 and 40-key encoder configurations, and a `38` case the 37

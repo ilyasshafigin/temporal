@@ -294,25 +294,25 @@ comment of `ergogen/config.yaml` (lines 1-11), `pcbs/temporal/README.md`,
    `convert_jscad.js` renames and mirrors into the right-hand STL. The
    `_m_right` suffix never survives into `cases/`. Exported half-cases are
    named `temporal_<38|42>[_kickstand]_<left|m_right>` and land at
-   `cases/<count>/[kickstand_]<hand>.stl`; the per-count `top_plate` lands at
-   `cases/<count>/top_plate.stl` and the shared `mcu_cover` is the one part
-   that stays at the top of `cases/`. PCB variants keep the flat suffix form
+   `cases/<count>/[kickstand_]<hand>.stl`; each per-count `top_plate` produces
+   `cases/<count>/top_plate_left.stl` and its mirrored `top_plate_right.stl`,
+   and the three shared `mcu_cover` variants stay at the top of `cases/`.
+   PCB variants keep the flat suffix form
    (`top_plate_42_stealth`).
    *Violation shape:* a file in `cases/` matching `*_m_right*`; an exported
    `cases:` key beginning with `_`; an `_m_right` case with no `_left`
    counterpart, or one whose parameters differ beyond the mirror; an exported
-   case key that `outputRelPath` does not recognise, which silently lands the
-   STL flat at the top of `cases/`; a switch generation or mounting token
+   case key that `outputRelPath` does not recognise, which fails conversion;
+   a switch generation or mounting token
    creeping back into a case name, which would mean the single case has been
    split again.
    *Check:* `find cases -name '*_m_right*'` must return nothing;
-   `scripts/convert_jscad.js:45-61` (`outputRelPath`, whose two regexes are
-   the whole mapping, with the unmatched fallthrough at `:60`), `:88` and
-   `:128` (the mirror). Pair every `_left` against its `_m_right` in the
-   `cases:` section of `ergogen/config.yaml`. The current state is 48 `cases:`
-   keys, 11 of them exported, producing 11 STLs: two counts times
-   plain-or-kickstand times two hands, plus two `top_plate` and one
-   `mcu_cover`. The kickstand variants compose the already-derived case rather
+   `scripts/convert_jscad.js` (`outputRelPath` and `processSTL`, including the
+   separate mirror for plates). Pair every `_left` against its `_m_right` in the
+   `cases:` section of `ergogen/config.yaml`. The current state is 50 `cases:`
+   keys, 13 of them exported, producing 15 STLs: two counts times
+   plain-or-kickstand times two hands, plus four `top_plate` and three
+   `mcu_cover` variants. The kickstand variants compose the already-derived case rather
    than repeating its subtractions.
 
    Related: the bottom face of the case is solid. Nothing on the back of the
@@ -323,7 +323,7 @@ comment of `ergogen/config.yaml` (lines 1-11), `pcbs/temporal/README.md`,
    `_posts_*` into `_post_hole_cutouts_38` / `_post_hole_cutouts_42`
    (`:1412-1424`), which run `m2_insert_hole_depth` (3.5mm) down from the post
    top and therefore land `m2_insert_post_height - m2_insert_hole_depth` =
-   -1.0mm into the floor, leaving 1.35mm of it below them. The union of the
+   -1.9mm into the floor, leaving 0.45mm of it below them. The union of the
    shell would fill a bore subtracted inside `_posts_*` back in, which is why it
    is a floor cutout rather than a post subtraction.
    *Violation shape:* a `cases:` block whose `extrude` is `bottom_thickness`

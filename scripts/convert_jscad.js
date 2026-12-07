@@ -13,9 +13,12 @@
 
 const fs = require('fs');
 const path = require('path');
-const { exec } = require('child_process');
+const os = require('os');
+const { exec, execFileSync } = require('child_process');
 const { promisify } = require('util');
 const { glob } = require('glob');
+const yaml = require('js-yaml');
+const { unit } = require('./ergogen_config');
 
 const execAsync = promisify(exec);
 
@@ -39,7 +42,7 @@ async function processSTL(inputPath, outputPath, mirror = false) {
 }
 
 // Parts that fit either hand, so they are not foldered by key count
-const SHARED_PARTS = new Set(['mcu_cover']);
+const SHARED_PARTS = new Set(['mcu_cover', 'mcu_cover_blank', 'mcu_cover_large']);
 
 /**
  * Where a case STL belongs under cases/. Half-cases are foldered by key count, which
@@ -57,7 +60,7 @@ function outputRelPath(baseName) {
   const plate = baseName.match(/^top_plate_(38|42)$/);
 
   if (plate) {
-    return path.join(plate[1], 'top_plate.stl');
+    return path.join(plate[1], 'top_plate_left.stl');
   }
 
   if (SHARED_PARTS.has(baseName)) {
@@ -67,6 +70,51 @@ function outputRelPath(baseName) {
   console.error(`Error: no cases/ path for "${baseName}"`);
   console.error('Add it to outputRelPath in scripts/convert_jscad.js, or to SHARED_PARTS if it fits both hands.');
   process.exit(1);
+}
+
+// Use the same unrounded point positions and tags as the Ergogen outlines.
+function switchPoints() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'temporal-plate-points-'));
+  try {
+    execFileSync(path.join(__dirname, '..', 'node_modules', '.bin', 'ergogen'), [
+      path.join(__dirname, '..', 'ergogen'), '-o', tmp, '--debug'
+    ], { stdio: 'pipe' });
+    return Object.values(yaml.load(fs.readFileSync(path.join(tmp, 'points', 'points.yaml'), 'utf8')));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+function addPlateReliefs(content, count, points) {
+  const selected = points.filter(point => {
+    const tags = point.meta.tags || [];
+    return tags.includes('key') && (count === '42' || !tags.includes('extra'));
+  });
+  if (!selected.length) throw new Error(`No switch points for ${count}-key plate`);
+
+  // The sloping edge passes through (halfWidth + depth, 0) and
+  // (halfWidth, depth). Extend it slightly into the opening and below the
+  // bottom so the Boolean never shares a face with the original plate.
+  const halfWidth = unit('plug_w') / 2;
+  const depth = unit('plate_relief_depth');
+  const length = unit('plate_relief_length');
+  const eps = 0.0001;
+  const transforms = selected.map(({ x, y, r }) =>
+    `  cutters.push(wedge.rotateZ(${r}).translate([${x}, ${y}, 0]));\n` +
+    `  cutters.push(wedge.mirroredX().rotateZ(${r}).translate([${x}, ${y}, 0]));`
+  ).join('\n');
+  return content.replace(/function main\(\)\s*\{/, 'function originalMain() {') + `
+function main() {
+  const wedge = CAG.fromPoints([
+    [${halfWidth - eps}, ${-eps}],
+    [${halfWidth + depth + eps}, ${-eps}],
+    [${halfWidth - eps}, ${depth + eps}]
+  ]).extrude({offset: [0, 0, ${length}]}).rotateX(90).translate([0, ${length / 2}, 0]);
+  const cutters = [];
+${transforms}
+  return originalMain().subtract(union(cutters));
+}
+`;
 }
 
 async function main() {
@@ -87,6 +135,8 @@ async function main() {
     process.exit(1);
   }
 
+  const points = jscadFiles.some(file => /^top_plate_(38|42)\.jscad$/.test(file))
+    ? switchPoints() : [];
   let failed = 0;
 
   const conversions = jscadFiles.map(async (file) => {
@@ -108,6 +158,9 @@ async function main() {
         return `.appendArc([${endpoint}],{"radius":${radius},"clockwise":${clockwise},"large":${large},"resolution":${resolution}})`;
       }
     );
+
+    const plate = baseName.match(/^top_plate_(38|42)$/);
+    if (plate) content = addPlateReliefs(content, plate[1], points);
 
     // Add resolution to CSG.Path2D.arc() calls (initial arcs that start paths)
     content = content.replace(
@@ -132,9 +185,20 @@ async function main() {
 
     try {
       const tempPath = path.join(casesDir, baseName + '_temp.stl');
-      await execAsync(`npx @jscad/cli "${patchedPath}" -of stla -o "${tempPath}"`);
+      // Binary quantization avoids additional degenerate cap faces on plates
+      // and the blank MCU cover.
+      // Other parts retain their existing ASCII conversion path.
+      const format = plate || baseName === 'mcu_cover_blank' ? 'stlb' : 'stla';
+      await execAsync(`npx @jscad/cli "${patchedPath}" -of ${format} -o "${tempPath}"`);
 
-      await processSTL(tempPath, outputPath, needsMirroring);
+      if (plate) {
+        await processSTL(tempPath, outputPath);
+        const rightPath = path.join(casesDir, plate[1], 'top_plate_right.stl');
+        await processSTL(tempPath, rightPath, true);
+        console.log(`✓ Converted ${file} -> ${plate[1]}/top_plate_right.stl`);
+      } else {
+        await processSTL(tempPath, outputPath, needsMirroring);
+      }
       fs.unlinkSync(tempPath);
 
       console.log(`✓ Converted ${file} -> ${outputName}`);
@@ -151,6 +215,13 @@ async function main() {
   if (failed > 0) {
     console.error(`Error: ${failed} of ${jscadFiles.length} cases failed to convert`);
     process.exit(1);
+  }
+
+  // Remove only the superseded files after every conversion has succeeded.
+  for (const count of ['38', '42']) {
+    if (jscadFiles.includes(`top_plate_${count}.jscad`)) {
+      fs.rmSync(path.join(casesDir, count, 'top_plate.stl'), { force: true });
+    }
   }
 }
 
